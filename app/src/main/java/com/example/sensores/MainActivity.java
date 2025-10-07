@@ -3,47 +3,70 @@ package com.example.sensores;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.os.Bundle;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.ListView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
 
-    private ListView listaSensores;
+    private RecyclerView recyclerSensores;
     private Button btnActualizar;
     private SensorManager gestorSensores;
+    private SensorAdapter adaptador;
+    private List<SensorInfo> listaSensores;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        listaSensores = findViewById(R.id.listaSensores);
+        recyclerSensores = findViewById(R.id.recyclerSensores);
         btnActualizar = findViewById(R.id.btnActualizar);
 
+        recyclerSensores.setLayoutManager(new LinearLayoutManager(this));
+        listaSensores = new ArrayList<>();
+        adaptador = new SensorAdapter(listaSensores);
+        recyclerSensores.setAdapter(adaptador);
+
         gestorSensores = (SensorManager) getSystemService(SENSOR_SERVICE);
-        CargarSensores();
+        cargarSensores();
 
-
+        btnActualizar.setOnClickListener(v -> cargarSensores());
     }
 
-    private void CargarSensores() {
-        List<Sensor> lista = gestorSensores.getSensorList(Sensor.TYPE_ALL);
-        List<String> nombreSensores = new ArrayList<>();
+    private void cargarSensores() {
+        List<Sensor> sensores = gestorSensores.getSensorList(Sensor.TYPE_ALL);
+        listaSensores.clear();
 
-        for(Sensor sensor : lista){
-            nombreSensores.add(sensor.getName());
+        for (Sensor sensor : sensores) {
+            SensorInfo sensorInfo = new SensorInfo(
+                    sensor.getName(),
+                    getSensorType(sensor.getType()),
+                    sensor.getVendor(),
+                    sensor.getMaximumRange(),
+                    sensor.getResolution()
+            );
+            listaSensores.add(sensorInfo);
         }
-        ArrayAdapter<String> adaptador = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_list_item_1,
-                nombreSensores
-        );
 
-        listaSensores.setAdapter(adaptador);
+        adaptador.notifyDataSetChanged();
+    }
+
+    private String getSensorType(int type) {
+        switch (type) {
+            case Sensor.TYPE_ACCELEROMETER:
+                return "Acelerómetro";
+            case Sensor.TYPE_GYROSCOPE:
+                return "Giroscopio";
+            case Sensor.TYPE_LIGHT:
+                return "Sensor de Luz";
+            default:
+                return "Desconocido";
+        }
     }
 }
